@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciador Moderno - Controle Rotatório</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --container-bg: #1e293b;
+            --text-color: #f1f5f9;
+            --input-bg: #334155;
+            --input-border: #475569;
+            --accent-color: #a855f7; 
+            --accent-hover: #9333ea;
+            --text-muted: #94a3b8;
+        }
+
+        body { 
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; 
+            background-color: var(--bg-color); 
+            color: var(--text-color); 
+            padding: 12px; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .container { max-width: 1200px; margin: 0 auto; width: 100%; }
+        
+        .flex-header { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 16px; 
+            background: var(--container-bg); 
+            padding: 20px; 
+            border-radius: 16px; 
+            margin-bottom: 24px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2), 0 2px 4px -1px rgba(0,0,0,0.1);
+            border: 1px solid var(--input-border);
+        }
+        .flex-header h1 { color: var(--text-color); }
+        .flex-header p { color: var(--text-muted); }
+
+        .btn-excel { 
+            width: 100%; 
+            justify-content: center; 
+            background: #059669; 
+            color: white; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 12px; 
+            font-weight: 600; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            transition: all 0.3s ease;
+        }
+        .btn-excel:hover { background: #047857; transform: translateY(-1px); }
+
+        .btn-logout {
+            background: #ef4444; color: white; padding: 8px 16px; border: none;
+            border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 13px; transition: all 0.3s ease;
+        }
+        .btn-logout:hover { background: #dc2626; }
+        
+        .grid-layout { display: grid; grid-template-columns: 1fr; gap: 24px; }
+        .card { 
+            background: var(--container-bg); padding: 20px; border-radius: 16px; 
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); height: fit-content; border: 1px solid var(--input-border);
+        }
+        .card h2 { color: var(--text-color); }
+
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--text-muted); }
+        
+        .input-field { 
+            width: 100%; padding: 12px; border: 1px solid var(--input-border); border-radius: 12px; 
+            box-sizing: border-box; font-size: 14px; background: var(--input-bg); color: var(--text-color); outline: none; transition: all 0.3s ease;
+        }
+        .input-field:focus { border-color: var(--accent-color); box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.15); }
+        .input-field:disabled, .input-field[readonly] { background: #1e293b; color: #64748b; cursor: not-allowed; border-color: #334155; }
+        ::placeholder { color: #64748b; }
+
+        .btn-primary { 
+            width: 100%; background: var(--accent-color); color: white; padding: 14px; 
+            border: none; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s ease; 
+        }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 5px 15px rgba(168, 85, 247, 0.3); }
+
+        .search-field { 
+            padding: 12px 16px; border: 1px solid var(--input-border); border-radius: 12px; 
+            width: 100%; font-size: 14px; background: var(--input-bg); color: var(--text-color); outline: none; transition: all 0.3s ease;
+        }
+        .search-field:focus { border-color: var(--accent-color); box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.15); }
+        
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background: #1e293b; padding: 12px; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid var(--input-border); }
+        td { padding: 12px; border-bottom: 1px solid var(--input-border); color: var(--text-color); }
+        tr:hover td { background: #334155; }
+
+        .btn-acao { background: none; border: none; cursor: pointer; padding: 8px; font-size: 18px; transition: transform 0.2s; }
+        .btn-acao:hover { transform: scale(1.15); }
+        
+        .badge-total { background: rgba(168, 85, 247, 0.2); color: var(--accent-color); font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 20px; margin-left: 8px; display: inline-block; }
+        mark { background-color: rgba(168, 85, 247, 0.3); color: #fff; padding: 0 2px; border-radius: 4px; font-weight: 600; }
+
+        #telaLogin { max-width: 400px; width: 100%; margin: auto; transition: all 0.3s ease; }
+        .oculto { display: none !important; }
+
+        /* AJUSTE: Container estilizado do Leitor de QR Code */
+        #container-leitor-qr {
+            border: 2px dashed var(--accent-color);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0f172a;
+            position: relative;
+        }
+
+        @media(max-width: 768px) {
+            body { padding: 8px; justify-content: flex-start; }
+            .card { padding: 16px; }
+            table, thead, tbody, th, td, tr { display: block; }
+            thead { display: none; }
+            tr { background: #1e293b; border: 1px solid var(--input-border); border-radius: 12px; margin-bottom: 12px; padding: 12px; }
+            td { border: none; padding: 8px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed var(--input-border); color: var(--text-color); }
+            td:last-child { border: none; justify-content: flex-end; padding-top: 10px; }
+            td::before { content: attr(data-label); font-weight: 600; color: var(--text-muted); font-size: 13px; text-transform: uppercase; margin-right: 8px; }
+            .search-header-flex { flex-direction: column; align-items: flex-start !important; gap: 14px; }
+            .header-actions { width: 100%; flex-direction: column; gap: 10px; }
+        }
+
+        @media(min-width: 769px) {
+            body { padding: 24px; }
+            .flex-header { flex-direction: row; justify-content: space-between; align-items: center; }
+            .btn-excel { width: auto; }
+            .grid-layout { grid-template-columns: 1fr 2fr; }
+            .search-field { width: 250px; }
+            .header-actions { display: flex; align-items: center; gap: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="telaLogin" class="card">
+        <div style="text-align: center; margin-bottom: 24px;">
+            <div style="background: rgba(168, 85, 247, 0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px auto; border: 1px solid rgba(168, 85, 247, 0.3);">
+                <span style="font-size: 24px;">🔄</span>
+            </div>
+            <h2 style="margin: 0; font-size: 20px; font-weight: 700; color: var(--text-color);">Controle Rotatório</h2>
+            <p style="margin: 6px 0 0 0; font-size: 13px; color: var(--text-muted);">Identifique-se para registrar fluxos</p>
+        </div>
+
+        <form id="formularioLogin" onsubmit="realizarLogin(event)">
+            <div class="input-group">
+                <label for="loginUsuario">Usuário</label>
+                <input type="text" id="loginUsuario" required class="input-field" placeholder="Digite seu usuário">
+            </div>
+            <div class="input-group" style="margin-bottom: 24px;">
+                <label for="loginSenha">Senha</label>
+                <input type="password" id="loginSenha" required class="input-field" placeholder="Digite sua senha">
+            </div>
+            <button type="submit" class="btn-primary">Entrar no Sistema</button>
+        </form>
+    </div>
+
+    <div id="painelPrincipal" class="container oculto">
+        <header class="flex-header">
+            <div>
+                <h1 style="margin:0; font-size: 22px; font-weight: 700;">REGISTRO DE MOVIMENTAÇÃO</h1>
+                <p style="margin:4px 0 0 0; font-size: 13px; color: #6b7280;">Apenas códigos validados no Banco de Dados serão aceitos</p>
+            </div>
+            <div class="header-actions">
+                <button onclick="exportarParaExcel()" class="btn-excel">💾 Exportar Histórico</button>
+                <button onclick="realizarLogout()" class="btn-logout" title="Sair do sistema">Sair</button>
+            </div>
+        </header>
+
+        <div class="grid-layout">
+            <div class="card">
+                <h2 style="margin-top:0; font-size: 18px; margin-bottom: 20px; font-weight: 600;">🔄 Novo Registro</h2>
+                <form id="meuFormulario" onsubmit="salvarItem(event)">
+                    <input type="hidden" id="itemId">
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="input-group"><label>Data</label><input type="date" id="data" required class="input-field"></div>
+                        <div class="input-group"><label>Horário</label><input type="time" id="horario" required class="input-field"></div>
+                    </div>
+
+                    <div class="input-group" id="containerBuscaBanco">
+                        <label for="buscaBanco">Buscar Código ou Nome</label>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <input type="text" id="buscaBanco" class="input-field" style="flex: 1; min-width: 140px;" placeholder="Digite ou leia QR Code..." list="listaOpcoesBanco" oninput="capturarSelecaoCombobox()">
+                            <datalist id="listaOpcoesBanco"></datalist>
+                            <button type="button" onclick="validarNoBancoDeDados()" style="background: #4b5563; color: white; padding: 0 12px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; transition: background 0.2s;">Validar</button>
+                            <button type="button" onclick="alternarLeitorQRCode()" id="btnQrCode" style="background: var(--accent-color); color: white; padding: 0 12px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 13px; transition: background 0.2s; display: flex; align-items: center; gap: 4px;">📷 Ler QR</button>
+                        </div>
+                    </div>
+
+                    <div id="wrapper-leitor-qr" class="input-group oculto">
+                        <label>Câmera Ativa</label>
+                        <div id="container-leitor-qr"></div>
+                        <button type="button" onclick="pararLeitorQRCode()" style="width: 100%; background: #ef4444; color: white; font-size: 12px; padding: 6px; border-radius: 0 0 10px 10px; font-weight: 600; cursor: pointer;">Fechar Câmera</button>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Cod</label>
+                        <input type="text" id="cod" required readonly class="input-field" placeholder="Aguardando validação...">
+                    </div>
+                    <div class="input-group">
+                        <label>Nome</label>
+                        <input type="text" id="nome" required readonly class="input-field" placeholder="Aguardando validação...">
+                    </div>
+                    <div class="input-group">
+                        <label>Setor</label>
+                        <input type="text" id="setor" required readonly class="input-field" placeholder="Aguardando validação...">
+                    </div>
+                    <div class="input-group">
+                        <label>Obs / Motivo do Acesso</label>
+                        <input type="text" id="obs" required class="input-field" placeholder="Ex: Entrada, Saída, Almoço...">
+                    </div>
+
+                    <button type="submit" id="btnSalvar" class="btn-primary" style="margin-top: 10px;">Registrar Entrada/Saída</button>
+                    <button type="button" id="btnCancelar" onclick="limparFormulario()" class="btn-primary" style="background: #e5e7eb; color: #374151; margin-top: 8px; display: none;">Cancelar Edição</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="search-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; align-items: center;">
+                        <h2 style="margin:0; font-size: 18px; font-weight: 600;">📋 Fluxo Recente</h2>
+                        <span id="totalQuantidade" class="badge-total">0</span>
+                    </div>
+                    <input type="text" id="filtro" oninput="renderizarTabela()" placeholder="🔍 Filtrar histórico..." class="search-field">
+                </div>
+
+                <div id="tabelaContainer" style="overflow-x: auto; border-radius: 12px;">
+                    <table id="tabelaRegistros">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Horário</th>
+                                <th>Cod</th>
+                                <th>Nome</th>
+                                <th>Setor</th>
+                                <th>Obs</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoTabela">
+                            <tr><td colspan="7" style="text-align: center; color: #9ca3af; padding: 20px;">Carregando histórico...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const USUARIO_CORRETO = "admin"; 
+        const SENHA_CORRETA = "1234";     
+        
+        const GOOGLE_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzzDycTLlZwyRe392ZNrjRDRTeU_MWywSEz3LVAOubMsEFR87IVHLXpHdtX_YyAwrLK/exec'; 
+
+        let dadosMovimentacao = [];
+        let dadosBancoBase = [];
+        let dadosFiltradosGlobais = [];
+        let temporizadorRelogio = null;
+        let emEdicao = false;
+        
+        // AJUSTE: Variável global para gerenciar a instância da câmera do scanner
+        let html5QrScanner = null;
+
+        function verificarSessao() {
+            const logado = sessionStorage.getItem('logado_rotatorio');
+            if (logado === 'true') {
+                document.getElementById('telaLogin').classList.add('oculto');
+                document.getElementById('painelPrincipal').classList.remove('oculto');
+                document.body.style.justifyContent = "flex-start";
+                carregarBancoBase();
+                carregarHistoricoMovimentacoes();
+                iniciarRelogioTempoReal();
+            } else {
+                document.getElementById('telaLogin').classList.remove('oculto');
+                document.getElementById('painelPrincipal').classList.add('oculto');
+                document.body.style.justifyContent = "center";
+                pararRelogioTempoReal();
+                pararLeitorQRCode(); // AJUSTE: Fecha a câmera caso o usuário saia do sistema
+            }
+        }
+
+        function realizarLogin(e) {
+            e.preventDefault();
+            if (document.getElementById('loginUsuario').value.trim() === USUARIO_CORRETO && document.getElementById('loginSenha').value === SENHA_CORRETA) {
+                sessionStorage.setItem('logado_rotatorio', 'true');
+                document.getElementById('formularioLogin').reset();
+                verificarSessao();
+            } else { 
+                Swal.fire({
+                    title: 'Acesso Negado', text: 'Usuário ou senha incorretos!', icon: 'error',
+                    confirmButtonText: 'Tentar Novamente', background: 'var(--container-bg)', color: 'var(--text-color)', confirmButtonColor: 'var(--accent-color)'
+                });
+            }
+        }
+
+        function realizarLogout() {
+            sessionStorage.removeItem('logado_rotatorio');
+            document.getElementById('corpoTabela').innerHTML = `<tr><td colspan="7" style="text-align: center; color: #9ca3af; padding: 20px;">Carregando histórico...</td></tr>`;
+            verificarSessao();
+        }
+
+        function atualizarDataHoraCampos() {
+            if (emEdicao) return;
+            const hoje = new Date();
+            const ano = hoje.getFullYear();
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            document.getElementById('data').value = `${ano}-${mes}-${dia}`;
+            
+            const horas = String(hoje.getHours()).padStart(2, '0');
+            const minutos = String(hoje.getMinutes()).padStart(2, '0');
+            document.getElementById('horario').value = `${horas}:${minutos}`;
+        }
+
+        function iniciarRelogioTempoReal() {
+            atualizarDataHoraCampos();
+            if (!temporizadorRelogio) {
+                temporizadorRelogio = setInterval(atualizarDataHoraCampos, 1000);
+            }
+        }
+
+        function pararRelogioTempoReal() {
+            if (temporizadorRelogio) {
+                clearInterval(temporizadorRelogio);
+                temporizadorRelogio = null;
+            }
+        }
+
+        function carregarBancoBase() {
+            if (GOOGLE_WEB_APP_URL.includes('URL_DO_SCRIPT')) return;
+            
+            const scriptAntigo = document.getElementById('scriptJsonpBanco');
+            if (scriptAntigo) scriptAntigo.remove();
+
+            window.callbackBancoBase = function(data) {
+                if (data && data.erro) {
+                    console.error("Erro mapeado no Google:", data.mensagem);
+                    return;
+                }
+                dadosBancoBase = Array.isArray(data) ? data : [];
+                preencherComboboxBanco();
+                delete window.callbackBancoBase;
+            };
+
+            const urlCompleta = GOOGLE_WEB_APP_URL + "?callback=callbackBancoBase&nocache=" + new Date().getTime();
+            const script = document.createElement('script');
+            script.id = 'scriptJsonpBanco';
+            script.src = urlCompleta;
+            document.body.appendChild(script);
+        }
+
+        function carregarHistoricoMovimentacoes() {
+            if (GOOGLE_WEB_APP_URL.includes('URL_DO_SCRIPT')) return;
+
+            const scriptAntigo = document.getElementById('scriptJsonpHistorico');
+            if (scriptAntigo) scriptAntigo.remove();
+
+            window.callbackHistorico = function(data) {
+                if (data && data.erro) {
+                    document.getElementById('corpoTabela').innerHTML = `<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Erro interno: ${data.mensagem}</td></tr>`;
+                    return;
+                }
+                dadosMovimentacao = Array.isArray(data) ? data.reverse() : [];
+                renderizarTabela();
+                delete window.callbackHistorico;
+            };
+
+            const urlCompleta = GOOGLE_WEB_APP_URL + "?tipo=historico&callback=callbackHistorico&nocache=" + new Date().getTime();
+            const script = document.createElement('script');
+            script.id = 'scriptJsonpHistorico';
+            script.src = urlCompleta;
+            
+            script.onerror = function() {
+                document.getElementById('corpoTabela').innerHTML = `<tr><td colspan="7" style="text-align: center; color: #ef4444; padding: 20px;">Erro ao processar dados do Google. Certifique-se de implantar uma "Nova Versão".</td></tr>`;
+            };
+
+            document.body.appendChild(script);
+        }
+
+        function preencherComboboxBanco() {
+            const datalist = document.getElementById('listaOpcoesBanco');
+            if (!datalist) return;
+            
+            datalist.innerHTML = '';
+
+            dadosBancoBase.forEach(item => {
+                if (item.cod && item.nome) {
+                    const option = document.createElement('option');
+                    option.value = `${item.cod} - ${item.nome}`;
+                    datalist.appendChild(option);
+                }
+            });
+        }
+
+        function capturarSelecaoCombobox() {
+            const valorInput = document.getElementById('buscaBanco').value;
+            
+            if (valorInput.includes(' - ')) {
+                const partes = valorInput.split(' - ');
+                const codExtraido = partes[0].trim();
+                
+                document.getElementById('buscaBanco').value = codExtraido;
+                validarNoBancoDeDados();
+            }
+        }
+
+        function validarNoBancoDeDados() {
+            const termoBusca = document.getElementById('buscaBanco').value.trim().toLowerCase();
+            if (!termoBusca) {
+                Swal.fire({ icon: 'warning', title: 'Atenção', text: 'Digite um COD ou Nome para buscar!', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                return;
+            }
+
+            const encontrado = dadosBancoBase.find(item => 
+                String(item.cod).toLowerCase() === termoBusca || 
+                String(item.nome).toLowerCase().includes(termoBusca)
+            );
+
+            if (encontrado) {
+                document.getElementById('cod').value = encontrado.cod || '';
+                document.getElementById('nome').value = encontrado.nome || '';
+                document.getElementById('setor').value = encontrado.setor || '';
+                Swal.fire({ icon: 'success', title: 'Validado!', text: `Usuário encontrado: ${encontrado.nome}`, timer: 1500, showConfirmButton: false, background: 'var(--container-bg)', color: 'var(--text-color)' });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Não Cadastrado', text: 'Este identificador não consta no Banco de Dados!', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                limparCamposAutomaticos();
+            }
+        }
+
+        // ==========================================
+        // AJUSTE: NOVAS FUNÇÕES PARA O SCANNER QR CODE
+        // ==========================================
+        
+        function alternarLeitorQRCode() {
+            const wrapper = document.getElementById('wrapper-leitor-qr');
+            // Se já estiver visível, fecha
+            if (!wrapper.classList.contains('oculto')) {
+                pararLeitorQRCode();
+                return;
+            }
+            
+            // Exibe a área da câmera
+            wrapper.classList.remove('oculto');
+            document.getElementById('btnQrCode').innerText = "⏹ Parar Ler";
+            document.getElementById('btnQrCode').style.background = "#ef4444";
+
+            // Instancia o leitor definindo a taxa de quadros (fps) e a caixa de mira (qrbox)
+            html5QrScanner = new Html5Qrcode("container-leitor-qr");
+            
+            const config = { 
+                fps: 15, 
+                qrbox: { width: 220, height: 220 } 
+            };
+
+            // Dispara a câmera traseira do smartphone ('environment')
+            html5QrScanner.start(
+                { facingMode: "environment" }, 
+                config,
+                onScanSuccess,
+                onScanFailure
+            ).catch(err => {
+                console.error("Erro ao iniciar câmera: ", err);
+                Swal.fire({ icon: 'error', title: 'Erro de Câmera', text: 'Não foi possível acessar a câmera traseira. Verifique as permissões do navegador.', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                pararLeitorQRCode();
+            });
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Vibra o celular por 100ms ao ler (opcional, funciona em dispositivos compatíveis)
+            if (navigator.vibrate) navigator.vibrate(100);
+
+            // Coloca o texto lido no campo de busca
+            document.getElementById('buscaBanco').value = decodedText.trim();
+            
+            // Fecha a câmera automaticamente para poupar processamento
+            pararLeitorQRCode();
+            
+            // Executa de forma automatizada a validação no banco de dados
+            validarNoBancoDeDados();
+        }
+
+        function onScanFailure(error) {
+            // Função exigida pela biblioteca para monitoramento contínuo em tempo real.
+            // Deixada em branco para evitar poluir o console do navegador do celular.
+        }
+
+        function pararLeitorQRCode() {
+            const wrapper = document.getElementById('wrapper-leitor-qr');
+            if (wrapper) wrapper.classList.add('oculto');
+            
+            const btn = document.getElementById('btnQrCode');
+            if (btn) {
+                btn.innerText = "📷 Ler QR";
+                btn.style.background = "var(--accent-color)";
+            }
+
+            if (html5QrScanner) {
+                html5QrScanner.stop().then(() => {
+                    html5QrScanner = null;
+                    document.getElementById('container-leitor-qr').innerHTML = "";
+                }).catch(err => {
+                    console.warn("Aviso ao parar câmera: ", err);
+                    document.getElementById('container-leitor-qr').innerHTML = "";
+                    html5QrScanner = null;
+                });
+            }
+        }
+        // ==========================================
+
+        function formatarDataBR(dataString) {
+            if (!dataString) return '';
+            if (dataString.includes('T')) dataString = dataString.split('T')[0];
+            if (dataString.includes('/')) return dataString; 
+            const partes = dataString.split('-');
+            return partes.length === 3 ? `${partes[2]}/${partes[1]}/${partes[0]}` : dataString;
+        }
+
+        function formatarDataParaInput(dataString) {
+            if (!dataString) return '';
+            if (dataString.includes('T')) return dataString.split('T')[0].substring(0, 10);
+            if (dataString.includes('/')) {
+                const p = dataString.split('/');
+                return `${p[2]}-${p[1]}-${p[0]}`; 
+            }
+            return dataString.substring(0, 10);
+        }
+
+        function formatarHorario(horarioString) {
+            if (!horarioString) return '';
+            if (horarioString.includes('T')) return horarioString.split('T')[1].substring(0, 5);
+            if (horarioString.includes(':')) {
+                const partes = horarioString.split(':');
+                return `${partes[0].padStart(2, '0')}:${partes[1].padStart(2, '0')}`;
+            }
+            return horarioString.substring(0, 5);
+        }
+
+        function destacarTexto(texto, termoBusca) {
+            if (!texto || !termoBusca) return texto || '';
+            const regex = new RegExp(`(${termoBusca.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&')})`, 'gi');
+            return String(texto).replace(regex, '<mark>$1</mark>');
+        }
+
+        function renderizarTabela() {
+            const corpoTabela = document.getElementById('corpoTabela'); if (!corpoTabela) return;
+            const filtroTexto = document.getElementById('filtro').value.trim();
+            const filtroMinusculo = filtroTexto.toLowerCase();
+            corpoTabela.innerHTML = '';
+
+            dadosFiltradosGlobais = dadosMovimentacao.filter(item => {
+                return (item.cod || '').toLowerCase().includes(filtroMinusculo) ||
+                       (item.nome || '').toLowerCase().includes(filtroMinusculo) || 
+                       (item.setor || '').toLowerCase().includes(filtroMinusculo) ||
+                       (item.obs || '').toLowerCase().includes(filtroMinusculo) ||
+                       formatarDataBR(item.data).includes(filtroMinusculo);
+            });
+
+            document.getElementById('totalQuantidade').innerText = dadosFiltradosGlobais.length;
+
+            if (dadosFiltradosGlobais.length === 0) {
+                corpoTabela.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #9ca3af; padding: 20px;">Nenhum registro encontrado no fluxo.</td></tr>`;
+                return;
+            }
+
+            dadosFiltradosGlobais.forEach((item) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td data-label="Data" style="font-family: monospace; font-size: 12px;">${destacarTexto(formatarDataBR(item.data), filtroTexto)}</td>
+                    <td data-label="Horário" style="font-family: monospace; font-size: 12px;">${destacarTexto(formatarHorario(item.horario), filtroTexto)}</td>
+                    <td data-label="Cod"><strong>${destacarTexto(item.cod, filtroTexto)}</strong></td>
+                    <td data-label="Nome"><strong>${destacarTexto(item.nome, filtroTexto)}</strong></td>
+                    <td data-label="Setor"><span style="padding: 2px 8px; border-radius: 12px; font-size: 12px; background: #334155; color: #f1f5f9; font-weight: 500;">${destacarTexto(item.setor, filtroTexto)}</span></td>
+                    <td data-label="Obs" style="color: #94a3b8;">${destacarTexto(item.obs, filtroTexto)}</td>
+                    <td data-label="Ações" style="text-align: right;">
+                        <button onclick="editarItem('${item.id}')" class="btn-acao" title="Editar" style="color: #38bdf8; margin-right: 8px;">✏️</button>
+                        <button onclick="deletarItem('${item.id}')" class="btn-acao" title="Deletar" style="color: #ef4444;">❌</button>
+                    </td>
+                `;
+                corpoTabela.appendChild(tr);
+            });
+        }
+
+        async function salvarItem(e) {
+            e.preventDefault();
+            
+            if (!document.getElementById('cod').value) {
+                Swal.fire({ icon: 'error', title: 'Erro de Validação', text: 'Você precisa buscar e Validar um COD/Nome existente antes de registrar!', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                return;
+            }
+
+            const id = document.getElementById('itemId').value;
+            const payload = {
+                acao: id ? "editar" : "inserir", 
+                id: id,
+                data: document.getElementById('data').value,
+                horario: document.getElementById('horario').value,
+                cod: document.getElementById('cod').value,
+                nome: document.getElementById('nome').value,
+                setor: document.getElementById('setor').value,
+                obs: document.getElementById('obs').value
+            };
+
+            try {
+                document.getElementById('btnSalvar').innerText = 'Salvando...';
+                
+                await fetch(GOOGLE_WEB_APP_URL, { 
+                    method: 'POST', 
+                    mode: 'no-cors',
+                    redirect: 'follow', 
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload) 
+                });
+                
+                Swal.fire({
+                    title: id ? 'Atualizado!' : 'Registrado!', 
+                    text: id ? 'Movimentação alterada com sucesso.' : 'Movimentação gravada com sucesso.', 
+                    icon: 'success',
+                    timer: 1800, 
+                    showConfirmButton: false, 
+                    background: 'var(--container-bg)', 
+                    color: 'var(--text-color)'
+                });
+
+                limparFormulario();
+                setTimeout(carregarHistoricoMovimentacoes, 800);
+            } catch (error) {
+                Swal.fire({ title: 'Erro', text: 'Não foi possível salvar o registro.', icon: 'error', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                document.getElementById('btnSalvar').innerText = id ? 'Salvar Alterações' : 'Registrar Entrada/Saída';
+            }
+        }
+
+        async function deletarItem(id) {
+            Swal.fire({
+                title: 'Tem certeza?', text: "Este registro de movimentação será removido do histórico!", icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Sim, deletar!', cancelButtonText: 'Cancelar',
+                background: 'var(--container-bg)', color: 'var(--text-color)', confirmButtonColor: '#ef4444', reverseButtons: true
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        await fetch(GOOGLE_WEB_APP_URL, { 
+                            method: 'POST', mode: 'no-cors', redirect: 'follow', 
+                            body: JSON.stringify({ acao: "deletar", id: id }) 
+                        });
+                        
+                        if (document.getElementById('itemId').value === String(id)) limparFormulario();
+                        
+                        Swal.fire({ title: 'Removido!', text: 'O fluxo foi apagado com sucesso.', icon: 'success', timer: 1500, showConfirmButton: false, background: 'var(--container-bg)', color: 'var(--text-color)' });
+                        setTimeout(carregarHistoricoMovimentacoes, 500);
+                    } catch (error) { 
+                        Swal.fire({ title: 'Erro', text: 'Não foi possível deletar o registro.', icon: 'error', background: 'var(--container-bg)', color: 'var(--text-color)' });
+                    }
+                }
+            });
+        }
+
+        function editarItem(id) {
+            const item = dadosMovimentacao.find(item => String(item.id) === String(id));
+            if (item) {
+                emEdicao = true; 
+                document.getElementById('itemId').value = item.id;
+                document.getElementById('data').value = formatarDataParaInput(item.data);
+                document.getElementById('horario').value = formatarHorario(item.horario);
+                document.getElementById('cod').value = item.cod || '';
+                document.getElementById('nome').value = item.nome || '';
+                document.getElementById('setor').value = item.setor || '';
+                document.getElementById('obs').value = item.obs || '';
+                
+                document.getElementById('containerBuscaBanco').style.display = 'none';
+                pararLeitorQRCode(); // AJUSTE: Garante que a câmera fecha se o usuário for editar um item antigo
+                
+                document.getElementById('btnSalvar').innerText = 'Salvar Alterações';
+                document.getElementById('btnCancelar').style.display = 'block';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function limparCamposAutomaticos() {
+            document.getElementById('cod').value = '';
+            document.getElementById('nome').value = '';
+            document.getElementById('setor').value = '';
+        }
+
+        function limparFormulario() {
+            emEdicao = false;
+            document.getElementById('itemId').value = ''; 
+            document.getElementById('buscaBanco').value = '';
+            limparCamposAutomaticos();
+            document.getElementById('obs').value = '';
+            
+            document.getElementById('containerBuscaBanco').style.display = 'block';
+            pararLeitorQRCode(); // AJUSTE: Limpa e desliga o scanner se o formulário for reiniciado
+            
+            atualizarDataHoraCampos();
+            document.getElementById('btnSalvar').innerText = 'Registrar Entrada/Saída';
+            document.getElementById('btnCancelar').style.display = 'none';
+        }
+
+        function exportarParaExcel() {
+            if (dadosFiltradosGlobais.length === 0) return;
+            const dadosExcel = dadosFiltradosGlobais.map(item => ({
+                Data: formatarDataBR(item.data), Horário: formatarHorario(item.horario),
+                Cod: item.cod || '', Nome: item.nome || '', Setor: item.setor || '', Obs: item.obs || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(dadosExcel); const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Movimentações"); XLSX.writeFile(wb, "controle_rotatorio.xlsx");
+        }
+
+        window.onload = function() {
+            verificarSessao();
+        };
+    </script>
+</body>
+</html>
